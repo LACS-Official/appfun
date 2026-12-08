@@ -37,7 +37,13 @@ export default function ForgotPasswordForm({ className = '', ...props }) {
       if (error) throw error;
       setSuccess(true);
     } catch (error) {
-      setError(error.message || '发生了错误');
+      if (error?.message?.includes('Error sending confirmation email') || error?.message?.includes('unexpected_failure')) {
+        setError('重置邮件发送失败。请联系管理员配置 Supabase 邮件服务（自定义 SMTP）后再试。');
+      } else if (error?.message?.includes('Failed to fetch') || error?.message?.includes('network')) {
+        setError('网络连接失败。若 Supabase 免费项目已被暂停，请管理员到 Supabase Dashboard 恢复项目后重试。');
+      } else {
+        setError(error.message || '发生了错误');
+      }
     } finally {
       setIsLoading(false);
     }

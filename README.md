@@ -183,6 +183,28 @@ Supabase 免费项目在 7 天内数据库活动不足时会自动暂停，导�
 - 根本解决方式是升级到 Supabase Pro 计划（付费项目不会被自动暂停）。
 - 本地可手动执行：`SUPABASE_URL=... SUPABASE_ANON_KEY=... node scripts/keep-supabase-alive.mjs`。
 
+### Supabase 认证配置（重要）
+
+本站登录/注册/找回密码依赖 Supabase Auth。若出现"注册后收不到邮件""登录提示邮箱未验证""找回密码无邮件"等问题，按以下排查：
+
+1. **邮箱确认**：当前项目 `mailer_autoconfirm = false`（需邮箱确认）。若未配置邮件服务，注册时接口会返回 500 `Error sending confirmation email`，账号将无法激活。两种解决方式：
+   - **推荐（无邮件服务时）**：Supabase Dashboard → Authentication → Providers → Email → 关闭 **Confirm email**，注册后即可直接登录。
+   - **需要邮件验证时**：Authentication → Settings → SMTP Settings 配置自定义 SMTP（如 Resend / QQ 邮箱 SMTP），并确认邮件模板正常。
+2. **重定向 URL**：Supabase Dashboard → Authentication → URL Configuration → Redirect URLs 添加：
+   - `https://appfun.lacs.cc/**`
+   - `https://appfun.lacs.cc/auth/update-password`
+   - 本地开发另加 `http://localhost:3000/**`
+3. **Site URL**：设为 `https://appfun.lacs.cc`。
+4. **项目暂停**：免费项目 7 天无活动会暂停，导致 `net::ERR_CONNECTION_CLOSED`。见上方"Supabase 项目保活"。
+
+验证方法：在浏览器控制台执行以下请求应返回 `400 invalid_credentials`（说明 auth 服务正常）：
+
+```
+POST https://<你的项目>.supabase.co/auth/v1/token?grant_type=password
+apikey: <anon key>
+{"email":"nobody@example.com","password":"wrong"}
+```
+
 ### PWA 图标
 
 `public/manifest.webmanifest` 引用 `icon-192.png`、`icon-512.png`（any）与 `icon-maskable-512.png`（maskable），均为正方形。若替换 Logo，请用 `sharp` 重新生成对应尺寸，避免浏览器报 "Resource size is not correct"。

@@ -61,6 +61,8 @@ export default function SignUpForm({ className = '', ...props }) {
         setError('该邮箱已被注册，请直接登录或使用其他邮箱');
       } else if (error.message.includes('Password should be at least')) {
         setError('密码长度不符合要求，请设置至少8位密码');
+      } else if (error.message.includes('Error sending confirmation email') || error.message.includes('unexpected_failure')) {
+        setError('账号已创建，但确认邮件发送失败。请联系管理员在 Supabase 后台关闭邮箱确认，或配置自定义 SMTP 邮件服务。');
       } else {
         setError(error.message || '注册失败，请稍后重试');
       }

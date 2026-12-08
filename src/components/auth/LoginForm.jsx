@@ -15,26 +15,42 @@ export default function LoginForm({ className = "", ...props }) {
   const [rememberMe, setRememberMe] = useState(true); // 默认勾选记住登录状态
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  const handleResendConfirmation = async () => {
+    if (!email) {
+      setError('请先输入邮箱地址');
+      return;
+    }
+    setResending(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/auth/update-password` },
+      });
+      if (error) throw error;
+      setError('确认邮件已重新发送，请检查收件箱（含垃圾邮件）。若仍未收到，请联系管理员配置邮件服务。');
+    } catch (e) {
+      setError(`重新发送失败：${e.message || '请稍后重试'}`);
+    } finally {
+      setResending(false);
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
     const supabase = createClient();
     setIsLoading(true);
     setError(null);
+    setNeedsConfirmation(false);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword(
-        {
-          email,
-          password,
-        },
-        {
-          // 将记住登录状态选项传递给 Supabase
-          remember: rememberMe,
-          // 设置更长的过期时间以实现自动登录功能（7天）
-          expiresIn: rememberMe ? "7d" : "1h",
-        },
-      );
+      // signInWithPassword 只接受一个参数；rememberMe 通过持久化会话实现，
+      // 无效的第二个参数会被 SDK 忽略，已移除以避免误导。
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
 
       // 设置localStorage登录状态
@@ -50,7 +66,8 @@ export default function LoginForm({ className = "", ...props }) {
       if (error.message.includes("Invalid login credentials")) {
         setError("邮箱或密码错误，请检查后重试");
       } else if (error.message.includes("Email not confirmed")) {
-        setError("您的邮箱尚未验证，请检查邮箱并点击验证链接");
+        setNeedsConfirmation(true);
+        setError("您的邮箱尚未验证。请检查收件箱点击验证链接，或点击下方按钮重新发送。");
       } else if (error.message.includes("Too many requests")) {
         setError("请求过于频繁，请稍后再试");
       } else {
@@ -132,9 +149,19 @@ export default function LoginForm({ className = "", ...props }) {
                 </Label>
               </div>
               {error && (
-                <p className="text-sm text-red-500 bg-red-50 dark:bg-red-900/30 p-3 rounded-lg border border-red-100 dark:border-red-800/50">
-                  {error}
-                </p>
+                <div className="text-sm text-red-500 bg-red-50 dark:bg-red-900/30 p-3 rounded-lg border border-red-100 dark:border-red-800/50">
+                  <p>{error}</p>
+                  {needsConfirmation && (
+                    <button
+                      type="button"
+                      onClick={handleResendConfirmation}
+                      disabled={resending}
+                      className="mt-2 text-blue-600 dark:text-blue-400 font-medium hover:underline disabled:opacity-50"
+                    >
+                      {resending ? '发送中...' : '重新发送确认邮件'}
+                    </button>
+                  )}
+                </div>
               )}
               <Button
                 type="submit"
