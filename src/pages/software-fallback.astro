@@ -1,0 +1,80 @@
+---
+import Layout from "../layouts/Layout.astro";
+import LoadingSpinner from "../components/ui/LoadingSpinner.astro";
+
+// 静态站点兜底页：构建时不预渲染任何 ID，由 Vercel rewrite 将未预渲染的
+// /software/:id 请求指向本页，再从浏览器地址栏解析 ID 并加载详情。
+const title = "软件详情";
+const description =
+  "查看软件的详细信息、版本历史和下载链接。在APPFUN上获取最新版本的软件，了解软件功能、大小、更新时间等详细信息";
+const keywords = "软件详情,软件下载,软件版本,软件信息,APPFUN";
+---
+
+<Layout
+  title={title}
+  description={description}
+  keywords={keywords}
+  canonical="https://appfun.lacs.cc/software"
+  structuredDataType="website"
+>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+    <div id="software-container">
+      <div class="flex justify-center py-20">
+        <LoadingSpinner size="lg" text="正在加载软件信息..." />
+      </div>
+    </div>
+
+    <section class="mt-12 md:mt-16" id="versions-section" style="display: none;">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
+            版本历史
+          </h2>
+          <p class="text-xs text-[#86868b] dark:text-[#a1a1a6] mt-0.5">查看版本迭代与更新日志</p>
+        </div>
+        <div class="flex items-center space-x-4">
+          <select
+            id="version-filter"
+            class="border border-black/[0.08] dark:border-white/[0.1] rounded-full px-4 py-2 text-xs font-medium bg-white dark:bg-[#1c1c1e] text-[#1d1d1f] dark:text-[#f5f5f7] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0071e3] transition-all cursor-pointer"
+          >
+            <option value="all">所有版本</option>
+            <option value="release">正式版</option>
+            <option value="beta">测试版</option>
+            <option value="alpha">内测版</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="versions-container">
+        <div class="flex justify-center py-10">
+          <LoadingSpinner size="md" text="正在加载版本历史..." />
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-12 md:mt-16" id="announcements-section" style="display: none;">
+      <div class="mb-6">
+        <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
+          相关公告
+        </h2>
+        <p class="text-xs text-[#86868b] dark:text-[#a1a1a6] mt-0.5">软件重要通知与安全提醒</p>
+      </div>
+      <div id="announcements-container">
+        <div class="flex justify-center py-10">
+          <LoadingSpinner size="md" text="正在加载公告..." />
+        </div>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script is:inline>
+  // 地址栏仍是 /software/24，从路径中提取 ID 供共享脚本使用。
+  const segments = window.location.pathname.split("/").filter(Boolean);
+  const rawId = segments[segments.length - 1] || "";
+  window.__SOFTWARE_ID__ = decodeURIComponent(rawId);
+</script>
+
+<script>
+  import "../scripts/software-detail.js";
+</script>
