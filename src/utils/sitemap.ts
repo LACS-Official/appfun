@@ -81,95 +81,42 @@ export default function createSitemap(): AstroIntegration {
     <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/sitemap" />
   </url>
   
-  <!-- 分类页面 -->
+  <!-- 分类入口 -->
   <url>
-    <loc>${SITE_URL}/categories/tools</loc>
+    <loc>${SITE_URL}/categories</loc>
     <lastmod>${currentDate}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/tools" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories" />
   </url>
-  
+
+  <!-- 标签入口 -->
   <url>
-    <loc>${SITE_URL}/categories/development</loc>
+    <loc>${SITE_URL}/tags</loc>
     <lastmod>${currentDate}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/development" />
-  </url>
-  
-  <url>
-    <loc>${SITE_URL}/categories/design</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/design" />
-  </url>
-  
-  <url>
-    <loc>${SITE_URL}/categories/multimedia</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/multimedia" />
-  </url>
-  
-  <url>
-    <loc>${SITE_URL}/categories/education</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/education" />
-  </url>
-  
-  <url>
-    <loc>${SITE_URL}/categories/games</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/games" />
-  </url>
-  
-  <url>
-    <loc>${SITE_URL}/categories/security</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/security" />
-  </url>
-  
-  <url>
-    <loc>${SITE_URL}/categories/productivity</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/productivity" />
-  </url>
-  
-  <url>
-    <loc>${SITE_URL}/categories/network</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/network" />
-  </url>
-  
-  <url>
-    <loc>${SITE_URL}/categories/system</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/system" />
-  </url>
-  
-  <url>
-    <loc>${SITE_URL}/categories/other</loc>
-    <lastmod>${currentDate}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/categories/other" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="${SITE_URL}/tags" />
   </url>
 `;
+
+          // 从实际数据生成分类页面（仅生成存在的分类）
+          const categories = new Set<string>();
+          softwareList.forEach((software) => {
+            const name = (software.category || '').trim();
+            if (name) categories.add(name);
+          });
+          categories.forEach((name) => {
+            const path = `${SITE_URL}/categories/${encodeURIComponent(name)}`;
+            sitemap += `
+  <url>
+    <loc>${path}</loc>
+    <lastmod>${currentDate}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="${path}" />
+  </url>`;
+          });
 
           // 添加软件详情页面
           if (softwareList.length > 0) {

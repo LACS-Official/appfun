@@ -1,0 +1,72 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+const title = '软件分类';
+const description = '按分类浏览 APPFUN 上的软件，快速找到系统工具、安全软件、开发工具等各类应用。';
+const keywords = '软件分类,系统工具,安全软件,开发工具,APPFUN';
+const canonical = 'https://appfun.lacs.cc/categories';
+
+// 从 API 拉取软件列表，按分类聚合（构建期）
+let categories: { name: string; count: number }[] = [];
+try {
+  const response = await fetch('https://api-g.lacs.cc/app/software?limit=1000');
+  if (response.ok) {
+    const data = await response.json();
+    const softwareList: any[] = data?.data?.software || [];
+    const counts = new Map<string, number>();
+    for (const item of softwareList) {
+      const name = (item.category || '').trim() || '未分类';
+      counts.set(name, (counts.get(name) || 0) + 1);
+    }
+    categories = Array.from(counts, ([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
+  }
+} catch (error) {
+  console.error('获取分类数据失败:', error);
+}
+---
+
+<Layout title={title} description={description} keywords={keywords} canonical={canonical}>
+  <section class="py-12 lg:py-16 text-center">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold bg-[#e8f2fc] text-[#0071e3] dark:bg-[#2997ff]/15 dark:text-[#2997ff] mb-4">
+        分类导航
+      </span>
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7] mb-4">
+        软件分类
+      </h1>
+      <p class="text-sm sm:text-base text-[#86868b] dark:text-[#a1a1a6] leading-relaxed max-w-2xl mx-auto">
+        浏览全部 {categories.length} 个分类，按类别发现你需要的软件工具。
+      </p>
+    </div>
+  </section>
+
+  <section class="pb-16">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      {categories.length > 0 ? (
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+          {categories.map((cat) => (
+            <a
+              href={`/categories/${encodeURIComponent(cat.name)}`}
+              class="group bg-white dark:bg-[#161617] rounded-2xl border border-black/[0.04] dark:border-white/[0.06] p-5 sm:p-6 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
+            >
+              <div class="w-10 h-10 rounded-xl bg-[#e8f2fc] dark:bg-[#2997ff]/15 flex items-center justify-center text-[#0071e3] dark:text-[#2997ff] mb-4">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                </svg>
+              </div>
+              <h2 class="text-sm sm:text-base font-bold text-[#1d1d1f] dark:text-[#f5f5f7] group-hover:text-[#0071e3] dark:group-hover:text-[#2997ff] transition-colors">
+                {cat.name}
+              </h2>
+              <p class="text-xs text-[#86868b] dark:text-[#a1a1a6] mt-1">{cat.count} 款软件</p>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div class="text-center py-16 text-sm text-[#86868b] dark:text-[#a1a1a6]">
+          暂无分类数据，请稍后重试。
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>

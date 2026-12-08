@@ -21,11 +21,11 @@ import Layout from '../../layouts/Layout.astro';
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <p class="text-sm text-gray-500">用户名</p>
-              <p id="currentUsername" class="font-medium text-gray-900">AppFun-User</p>
+              <p id="currentUsername" class="font-medium text-gray-900">加载中...</p>
             </div>
             <div>
               <p class="text-sm text-gray-500">用户ID</p>
-              <p class="font-medium text-gray-900">***</p>
+              <p id="currentUserId" class="font-medium text-gray-900">***</p>
             </div>
           </div>
         </div>
@@ -33,7 +33,7 @@ import Layout from '../../layouts/Layout.astro';
     </div>
     
     <!-- 修改用户名表单 -->
-    <!-- <div class="bg-white p-6 rounded-lg shadow-md mb-8">
+    <div class="bg-white p-6 rounded-lg shadow-md mb-8">
       <h2 class="text-xl font-semibold text-gray-900 mb-4">修改用户名</h2>
       <form id="usernameForm" class="space-y-4">
         <div>
@@ -59,7 +59,7 @@ import Layout from '../../layouts/Layout.astro';
           </button>
         </div>
       </form>
-    </div> -->
+    </div>
     
     <!-- 修改密码表单 -->
     <div class="bg-white p-6 rounded-lg shadow-md mb-8">
@@ -138,34 +138,29 @@ import Layout from '../../layouts/Layout.astro';
             submitButton.textContent = '更新中...';
             
             try {
-              // 调用API更新用户名 - 确保包含认证信息
-            const response = await fetch('/api/profile', {
-              method: 'PUT',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              credentials: 'include', // 确保包含cookie认证信息
-              body: JSON.stringify({ displayName: newUsername })
-            });
-              
-              const data = await response.json();
-              
-              if (response.ok && data.data) {
-                // 更新成功后更新页面上的用户名显示
-                const currentUsernameElement = document.getElementById('currentUsername');
-                if (currentUsernameElement) {
-                  currentUsernameElement.textContent = newUsername;
-                }
-                alert('用户名修改成功！');
-                this.reset();
-              } else {
-                usernameError.textContent = data.error || '用户名更新失败';
-                usernameError.classList.remove('hidden');
+              // 静态站点下 API 端点不运行，直接通过 Supabase 客户端更新 user_metadata
+              const { createClient } = await import('../../lib/supabase/client');
+              const supabase = createClient();
+              const { error } = await supabase.auth.updateUser({
+                data: { display_name: newUsername }
+              });
+              if (error) throw error;
+
+              const currentUsernameElement = document.getElementById('currentUsername');
+              if (currentUsernameElement) {
+                currentUsernameElement.textContent = newUsername;
               }
-            } catch (error) {
-              console.error('更新用户名时出错:', error);
-              usernameError.textContent = '网络错误，请稍后重试';
               usernameError.classList.remove('hidden');
+              usernameError.textContent = '用户名修改成功！';
+              usernameError.classList.remove('text-red-600');
+              usernameError.classList.add('text-green-600');
+              usernameForm.reset();
+            } catch (error: any) {
+              console.error('更新用户名时出错:', error);
+              usernameError.textContent = error?.message || '网络错误，请稍后重试';
+              usernameError.classList.remove('hidden');
+              usernameError.classList.remove('text-green-600');
+              usernameError.classList.add('text-red-600');
             } finally {
               // 恢复按钮状态
               submitButton.disabled = false;
@@ -260,6 +255,25 @@ import Layout from '../../layouts/Layout.astro';
         });
       }
       
+      // 加载当前用户信息
+      (async () => {
+        try {
+          const { createClient } = await import('../../lib/supabase/client');
+          const { data: { user } } = await createClient().auth.getUser();
+          if (!user) return;
+          const nameEl = document.getElementById('currentUsername');
+          if (nameEl) {
+            nameEl.textContent = (user.user_metadata?.display_name as string) || user.email?.split('@')[0] || '用户';
+          }
+          const idEl = document.getElementById('currentUserId');
+          if (idEl) {
+            idEl.textContent = user.id.slice(0, 8);
+          }
+        } catch (e) {
+          console.error('加载用户信息失败:', e);
+        }
+      })();
+
       // 实时验证密码是否一致
       const confirmPasswordInput = document.getElementById('confirmPassword') as HTMLInputElement;
       if (confirmPasswordInput) {

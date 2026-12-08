@@ -118,6 +118,40 @@ const Home = () => {
               </span>
             </div>
           </div>
+
+          {/* 开发小工具箱卡片 */}
+          <div
+            className="group rounded-3xl bg-white dark:bg-[#161617] p-7 sm:p-8 border border-black/[0.04] dark:border-white/[0.06] shadow-[0_4px_24px_-2px_rgba(0,0,0,0.04)] hover:shadow-[0_20px_40px_-12px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)] transition-all duration-300 hover:-translate-y-1 cursor-pointer flex flex-col justify-between md:col-span-2"
+            onClick={() => {
+              if (typeof window !== 'undefined') window.location.href = '/funhub/toolbox';
+            }}
+          >
+            <div>
+              <div className="flex items-center justify-between mb-5">
+                <div className="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-500 flex items-center justify-center transition-transform group-hover:scale-110 duration-200">
+                  <i className="fa fa-wrench text-2xl"></i>
+                </div>
+                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-[#86868b] dark:text-[#a1a1a6]">
+                  开发工具
+                </span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-bold text-[#1d1d1f] dark:text-[#f5f5f7] mb-2.5 group-hover:text-orange-500 transition-colors">
+                开发小工具箱
+              </h3>
+              <p className="text-xs sm:text-sm text-[#515154] dark:text-[#a1a1a6] leading-relaxed mb-6">
+                Base64 编解码、URL 编解码、时间戳转换等常用工具，纯本地运行，数据不上传。
+              </p>
+            </div>
+            <div className="pt-4 border-t border-black/[0.03] dark:border-white/[0.04] flex justify-between items-center">
+              <span className="text-xs text-[#86868b] dark:text-[#6e6e73]">
+                效率工具类
+              </span>
+              <span className="text-xs sm:text-sm font-semibold text-orange-500 group-hover:translate-x-1 transition-transform flex items-center">
+                立即体验
+                <i className="fa fa-arrow-right ml-1.5 text-xs"></i>
+              </span>
+            </div>
+          </div>
         </div>
       </main>
 

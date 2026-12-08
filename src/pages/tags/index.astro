@@ -1,0 +1,76 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+const title = '标签云';
+const description = '按标签浏览 APPFUN 上的软件，通过兴趣标签快速发现相关工具。';
+const keywords = '软件标签,标签云,软件发现,APPFUN';
+const canonical = 'https://appfun.lacs.cc/tags';
+---
+
+<Layout title={title} description={description} keywords={keywords} canonical={canonical}>
+  <section class="py-12 lg:py-16 text-center">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold bg-[#e8f2fc] text-[#0071e3] dark:bg-[#2997ff]/15 dark:text-[#2997ff] mb-4">
+        标签导航
+      </span>
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7] mb-4">
+        标签云
+      </h1>
+      <p class="text-sm sm:text-base text-[#86868b] dark:text-[#a1a1a6] leading-relaxed max-w-2xl mx-auto">
+        通过标签探索软件，点击任意标签查看相关工具。
+      </p>
+    </div>
+  </section>
+
+  <section class="pb-16">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div id="tags-loading" class="flex justify-center py-16">
+        <div class="animate-spin rounded-full h-8 w-8 border-2 border-[#0071e3] border-t-transparent"></div>
+      </div>
+      <div id="tags-error" class="hidden text-center py-16 text-sm text-rose-500">加载失败，请稍后重试。</div>
+      <div id="tags-container" class="hidden flex flex-wrap gap-2.5 sm:gap-3"></div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { initializeApiClient, getApiClient } from '../../lib/api';
+  import { apiConfig } from '../../lib/config';
+  initializeApiClient(apiConfig);
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const loading = document.getElementById('tags-loading');
+    const error = document.getElementById('tags-error');
+    const container = document.getElementById('tags-container');
+
+    try {
+      const response = await getApiClient().getSoftwareTags({
+        includeCount: true,
+        sortBy: 'count',
+        sortOrder: 'desc',
+      });
+
+      const tags = response?.data?.tags || [];
+      if (!Array.isArray(tags) || tags.length === 0) {
+        container!.innerHTML = '<p class="text-sm text-[#86868b] w-full text-center py-10">暂无标签数据</p>';
+      } else {
+        const maxCount = Math.max(...tags.map((t: any) => (typeof t === 'object' ? t.count || 0 : 0)), 1);
+        container!.innerHTML = tags.map((tag: any) => {
+          const name = typeof tag === 'string' ? tag : tag.name;
+          const count = typeof tag === 'object' ? tag.count || 0 : 0;
+          const scale = maxCount > 1 ? 0.85 + (count / maxCount) * 0.5 : 1;
+          return `<a href="/tags/${encodeURIComponent(name)}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white dark:bg-[#161617] border border-black/[0.06] dark:border-white/[0.08] text-[#515154] dark:text-[#a1a1a6] hover:bg-[#0071e3] hover:text-white dark:hover:bg-[#2997ff] dark:hover:text-black hover:border-transparent transition-all shadow-sm" style="font-size:${(0.8 * scale).toFixed(2)}rem">
+            <span>#${name}</span>
+            ${count ? `<span class="text-[0.6em] opacity-70">${count}</span>` : ''}
+          </a>`;
+        }).join('');
+      }
+      loading?.classList.add('hidden');
+      container?.classList.remove('hidden');
+    } catch (e) {
+      console.error('加载标签失败:', e);
+      loading?.classList.add('hidden');
+      error?.classList.remove('hidden');
+    }
+  });
+</script>

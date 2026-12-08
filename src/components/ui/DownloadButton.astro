@@ -139,8 +139,26 @@ const buttonClassName = cn(
         // 未登录时跳转到登录页面
         window.location.href = "/auth/login";
       } else {
+        // 记录本地下载统计
+        this.recordDownload();
         // 已登录时显示下载弹窗
         this.showDownloadModal();
+      }
+    }
+
+    private recordDownload(): void {
+      try {
+        const stats = JSON.parse(localStorage.getItem('appfun-download-stats') || '{}');
+        // 从按钮所在页面路径推断软件 ID（/software/:id）
+        const match = window.location.pathname.match(/\/software\/(\d+)/);
+        if (match) {
+          const id = Number(match[1]);
+          const prev = stats[id] || { count: 0, lastDownloadAt: '' };
+          stats[id] = { count: prev.count + 1, lastDownloadAt: new Date().toISOString() };
+          localStorage.setItem('appfun-download-stats', JSON.stringify(stats));
+        }
+      } catch (e) {
+        console.warn('记录下载统计失败', e);
       }
     }
 

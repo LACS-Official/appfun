@@ -311,7 +311,7 @@ const id = window.__SOFTWARE_ID__ || "";
         ${
           software.category
             ? `
-          <a href="/software?category=${encodeURIComponent(software.category)}" class="hover:text-[#0071e3] dark:hover:text-[#2997ff] transition-colors">${software.category}</a>
+          <a href="/categories/${encodeURIComponent(software.category)}" class="hover:text-[#0071e3] dark:hover:text-[#2997ff] transition-colors">${software.category}</a>
           <svg class="w-3 h-3 text-[#86868b] dark:text-[#6e6e73]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
           </svg>
@@ -391,7 +391,7 @@ const id = window.__SOFTWARE_ID__ || "";
           </div>
 
           <!-- 操作按钮区域 (Apple Pill 按钮) -->
-          <div class="flex items-center flex-wrap gap-3 pt-2 md:pt-0">
+          <div data-detail-actions class="flex items-center flex-wrap gap-3 pt-2 md:pt-0">
             ${
               downloadUrl
                 ? `
@@ -565,6 +565,83 @@ const id = window.__SOFTWARE_ID__ || "";
 
     // 初始化下载按钮
     initializeDownloadButtons();
+
+    // 收藏按钮 + 最近浏览
+    setupFavoriteButton(software);
+    recordRecentView(software);
+  }
+
+  // ---------- 本地用户数据：收藏与最近浏览 ----------
+  const FAV_KEY = "appfun-favorites";
+  const RECENT_KEY = "appfun-recent-views";
+
+  function readLocal(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeLocal(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      console.warn("[local-data] 写入失败", e);
+    }
+  }
+
+  function setupFavoriteButton(software) {
+    const container = document.getElementById("software-container");
+    if (!container) return;
+
+    // 找到 Hero 卡片 header 区域，注入收藏按钮
+    const header = container.querySelector("[data-detail-actions]");
+    if (!header) return;
+
+    const favorites = readLocal(FAV_KEY, []);
+    const isFav = favorites.some((f) => f.id === software.id);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.favoriteBtn = String(software.id);
+    btn.className =
+      "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all " +
+      (isFav
+        ? "border-rose-300 bg-rose-50 text-rose-500 dark:bg-rose-500/10 dark:border-rose-500/30"
+        : "border-black/10 dark:border-white/10 text-[#86868b] hover:text-rose-500 hover:border-rose-300");
+    btn.innerHTML =
+      '<svg class="w-4 h-4" fill="' + (isFav ? "currentColor" : "none") + '" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"></path></svg>' +
+      "<span>" + (isFav ? "已收藏" : "收藏") + "</span>";
+    btn.addEventListener("click", () => {
+      const current = readLocal(FAV_KEY, []);
+      const exists = current.some((f) => f.id === software.id);
+      const next = exists
+        ? current.filter((f) => f.id !== software.id)
+        : [{ id: software.id, name: software.name, category: software.category, currentVersion: software.currentVersion, addedAt: new Date().toISOString() }, ...current];
+      writeLocal(FAV_KEY, next);
+      const nowFav = !exists;
+      btn.className =
+        "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-all " +
+        (nowFav
+          ? "border-rose-300 bg-rose-50 text-rose-500 dark:bg-rose-500/10 dark:border-rose-500/30"
+          : "border-black/10 dark:border-white/10 text-[#86868b] hover:text-rose-500 hover:border-rose-300");
+      btn.querySelector("svg").setAttribute("fill", nowFav ? "currentColor" : "none");
+      btn.querySelector("span").textContent = nowFav ? "已收藏" : "收藏";
+    });
+    header.appendChild(btn);
+  }
+
+  function recordRecentView(software) {
+    const item = {
+      id: software.id,
+      name: software.name,
+      category: software.category,
+      viewedAt: new Date().toISOString(),
+    };
+    const list = [item, ...readLocal(RECENT_KEY, []).filter((v) => v.id !== software.id)].slice(0, 20);
+    writeLocal(RECENT_KEY, list);
   }
 
   // 加载版本历史

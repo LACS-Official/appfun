@@ -1,0 +1,112 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const title = '我的收藏';
+const description = '查看您收藏的软件、搜索历史与最近浏览记录（数据保存在本地浏览器）。';
+---
+
+<Layout title={title} description={description}>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="mb-8">
+      <h1 class="text-3xl font-bold text-[#1d1d1f] dark:text-[#f5f5f7]">我的收藏</h1>
+      <p class="mt-2 text-sm text-[#86868b] dark:text-[#a1a1a6]">收藏、搜索历史与最近浏览记录均保存在本地浏览器</p>
+    </div>
+
+    <!-- 收藏 -->
+    <section class="mb-10">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-[#1d1d1f] dark:text-[#f5f5f7]">收藏的软件</h2>
+        <button id="clear-favorites" class="text-xs text-[#86868b] hover:text-rose-500 transition-colors">清空</button>
+      </div>
+      <div id="favorites-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- 最近浏览 -->
+    <section class="mb-10">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-[#1d1d1f] dark:text-[#f5f5f7]">最近浏览</h2>
+        <button id="clear-recent" class="text-xs text-[#86868b] hover:text-rose-500 transition-colors">清空</button>
+      </div>
+      <div id="recent-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- 搜索历史 -->
+    <section>
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-[#1d1d1f] dark:text-[#f5f5f7]">搜索历史</h2>
+        <button id="clear-history" class="text-xs text-[#86868b] hover:text-rose-500 transition-colors">清空</button>
+      </div>
+      <div id="history-list" class="flex flex-wrap gap-2"></div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import {
+    getFavorites, removeFavorite,
+    getRecentViews, clearRecentViews,
+    getSearchHistory, clearSearchHistory,
+  } from '../lib/local-data';
+
+  const favoritesList = document.getElementById('favorites-list')!;
+  const recentList = document.getElementById('recent-list')!;
+  const historyList = document.getElementById('history-list')!;
+
+  function empty(text: string) {
+    return `<p class="text-sm text-[#86868b] col-span-full py-6 text-center">${text}</p>`;
+  }
+
+  function render() {
+    const favorites = getFavorites();
+    favoritesList.innerHTML = favorites.length
+      ? favorites.map((f) => `
+        <div class="flex items-center justify-between gap-3 bg-white dark:bg-[#161617] rounded-2xl border border-black/[0.04] dark:border-white/[0.06] p-4">
+          <a href="/software/${f.id}" class="min-w-0">
+            <p class="text-sm font-bold text-[#1d1d1f] dark:text-[#f5f5f7] hover:text-[#0071e3] truncate">${f.name}</p>
+            <p class="text-xs text-[#86868b] mt-0.5">${f.category || '未分类'}${f.currentVersion ? ` · v${f.currentVersion}` : ''}</p>
+          </a>
+          <button data-fav-id="${f.id}" class="fav-remove flex-shrink-0 text-xs text-[#86868b] hover:text-rose-500">移除</button>
+        </div>
+      `).join('')
+      : empty('还没有收藏软件，去软件详情页点收藏吧');
+
+    const recent = getRecentViews();
+    recentList.innerHTML = recent.length
+      ? recent.map((v) => `
+        <a href="/software/${v.id}" class="flex items-center justify-between bg-white dark:bg-[#161617] rounded-2xl border border-black/[0.04] dark:border-white/[0.06] p-4 hover:border-[#0071e3]/30 transition-colors">
+          <span class="text-sm font-semibold text-[#1d1d1f] dark:text-[#f5f5f7] truncate">${v.name}</span>
+          <span class="text-[10px] text-[#86868b] ml-2 flex-shrink-0">${new Date(v.viewedAt).toLocaleDateString('zh-CN')}</span>
+        </a>
+      `).join('')
+      : empty('暂无浏览记录');
+
+    const history = getSearchHistory();
+    historyList.innerHTML = history.length
+      ? history.map((q) => `
+        <a href="/search?q=${encodeURIComponent(q)}" class="inline-flex px-3.5 py-1.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-xs text-[#515154] dark:text-[#a1a1a6] hover:bg-[#0071e3] hover:text-white transition-colors">${q}</a>
+      `).join('')
+      : '<p class="text-sm text-[#86868b]">暂无搜索历史</p>';
+
+    favoritesList.querySelectorAll('.fav-remove').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        removeFavorite(Number((btn as HTMLElement).dataset.favId));
+        render();
+      });
+    });
+  }
+
+  document.getElementById('clear-favorites')!.addEventListener('click', () => {
+    getFavorites().forEach((f) => removeFavorite(f.id));
+    render();
+  });
+  document.getElementById('clear-recent')!.addEventListener('click', () => {
+    clearRecentViews();
+    render();
+  });
+  document.getElementById('clear-history')!.addEventListener('click', () => {
+    clearSearchHistory();
+    render();
+  });
+
+  render();
+</script>

@@ -7,11 +7,8 @@ interface Props {
 }
 
 const {
-  images = [
-    '/placeholder-1.jpg',
-    '/placeholder-2.jpg', 
-    '/placeholder-3.jpg'
-  ],
+  // 默认不引用外部图片，使用组件内置的渐变占位卡片
+  images = [],
   autoPlay = true,
   interval = 5000,
   class: className = ''

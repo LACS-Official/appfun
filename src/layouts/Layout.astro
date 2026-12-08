@@ -88,6 +88,23 @@ const canonicalUrl = canonical || new URL(Astro.url.pathname, Astro.site).href;
     <!-- Theme Color -->
     <meta name="theme-color" content={appConfig.theme.primaryColor} />
 
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="APPFUN" />
+
+    <!-- Service Worker Registration -->
+    <script is:inline>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function (err) {
+            console.warn('[SW] 注册失败:', err);
+          });
+        });
+      }
+    </script>
+
     <!-- Umami Analytics -->
     <script defer src="https://umami.lacs.cc/script.js" data-website-id={import.meta.env.PUBLIC_UMAMI_WEBSITE_ID || '99e40abd-3eaa-47a1-a6b4-84fc6831aa4e'}></script>
     

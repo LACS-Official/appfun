@@ -1,0 +1,40 @@
+name: Daily Rebuild
+
+# 每天 UTC 02:00（北京时间 10:00）触发一次 Vercel 重新部署，
+# 使 sitemap.xml 与预渲染的软件详情页随 API 数据更新。
+# 由于 Vercel 对无 adapter 的 Astro 静态站点不保证根级 api/ 目录生效，
+# 改用 GitHub Actions 定时调用 Deploy Hook。
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate Deploy Hook configuration
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::DEPLOY_HOOK_URL secret is not configured. Add it in Settings - Secrets and variables - Actions."
+            exit 1
+          fi
+
+      - name: Trigger Vercel Deploy Hook
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          http_code=$(curl -s -o /tmp/deploy-hook-response.json -w "%{http_code}" \
+            -X POST \
+            -H "Content-Type: application/json" \
+            -d '{"reason":"Daily scheduled rebuild for sitemap and prerendered pages"}' \
+            "$DEPLOY_HOOK_URL")
+          echo "Deploy Hook HTTP status: $http_code"
+          cat /tmp/deploy-hook-response.json || true
+          if [ "$http_code" -lt 200 ] || [ "$http_code" -ge 300 ]; then
+            echo "::error::Deploy Hook returned non-2xx status"
+            exit 1
+          fi

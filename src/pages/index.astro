@@ -55,7 +55,7 @@ const structuredData = {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-end justify-between mb-6 sm:mb-8">
         <div>
-          <h2 class="text-2xl lg:text-3xl font-bold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
+          <h2 data-i18n="software.all" class="text-2xl lg:text-3xl font-bold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7]">
             全部软件
           </h2>
           <p class="text-xs lg:text-sm text-[#86868b] dark:text-[#a1a1a6] mt-1">
@@ -66,7 +66,7 @@ const structuredData = {
           href="/software"
           class="inline-flex items-center text-xs lg:text-sm font-semibold text-[#0071e3] dark:text-[#2997ff] hover:opacity-80 transition-opacity group"
         >
-          查看更多
+          <span data-i18n="home.viewAll">查看更多</span>
           <svg class="w-4 h-4 ml-1 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
           </svg>
@@ -80,6 +80,7 @@ const structuredData = {
 <script>
   import { initializeApiClient, getApiClient } from "../lib/api";
   import { apiConfig } from "../lib/config";
+  import { applyI18n } from "../lib/i18n";
 
   // 初始化 API 客户端
   initializeApiClient(apiConfig);
@@ -87,5 +88,6 @@ const structuredData = {
   // 立即设置全局API客户端
   if (typeof window !== "undefined") {
     (window as any).apiClient = getApiClient();
+    applyI18n();
   }
 </script>

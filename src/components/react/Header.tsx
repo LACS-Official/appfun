@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Disclosure, Switch } from "@headlessui/react";
 import AuthButton from "../auth/AuthButton.jsx";
 import JoinGroupModal from "./JoinGroupModal";
+import LanguageSwitch from "./LanguageSwitch";
 
 function classNames(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
@@ -113,6 +114,7 @@ export default function Header({
               )}
 
               <div className="flex items-center space-x-2.5">
+                <LanguageSwitch />
                 <Switch
                   checked={dark}
                   onChange={handleThemeChange}
@@ -139,10 +141,22 @@ export default function Header({
                     首页
                   </a>
                   <a
+                    href="/categories"
+                    className="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#515154] dark:text-[#a1a1a6] hover:text-[#1d1d1f] dark:hover:text-[#f5f5f7] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition-all duration-150"
+                  >
+                    分类
+                  </a>
+                  <a
                     href="/ranking"
                     className="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#515154] dark:text-[#a1a1a6] hover:text-[#1d1d1f] dark:hover:text-[#f5f5f7] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition-all duration-150"
                   >
                     排行榜
+                  </a>
+                  <a
+                    href="/favorites"
+                    className="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-[#515154] dark:text-[#a1a1a6] hover:text-[#1d1d1f] dark:hover:text-[#f5f5f7] hover:bg-black/[0.04] dark:hover:bg-white/[0.08] transition-all duration-150"
+                  >
+                    我的收藏
                   </a>
                   <a
                     href="/about"

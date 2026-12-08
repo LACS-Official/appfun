@@ -151,20 +151,19 @@ pnpm preview
 
 ### 定时重新构建
 
-站点为静态输出，`sitemap.xml` 与软件详情页在构建时生成。项目配置了 Vercel Cron，每天 UTC 02:00（北京时间 10:00）调用 `/api/cron/rebuild`，通过 Deploy Hook 触发一次重新部署，使新增软件自动进入 sitemap 并预渲染详情页。
+站点为静态输出，`sitemap.xml` 与软件详情页在构建时生成。项目通过 `.github/workflows/daily-rebuild.yml` 每天 UTC 02:00（北京时间 10:00）调用 Vercel Deploy Hook，触发一次重新部署，使新增软件自动进入 sitemap 并预渲染详情页。
 
-部署前需在 Vercel 项目 Settings → Environment Variables 中配置：
+配置步骤：
 
-| 变量名 | 必填 | 说明 |
-|---|---|---|
-| `DEPLOY_HOOK_URL` | 是 | 在 Vercel 项目 Settings → Git → Deploy Hooks 创建，选择 `main` 分支，复制生成的 URL |
-| `CRON_SECRET` | 否（强烈建议） | 任意至少 16 位字母数字字符串；设置后 Vercel 会以 `Authorization: Bearer <CRON_SECRET>` 调用 cron 端点 |
+1. 在 Vercel 项目 Settings → Git → Deploy Hooks 创建 Hook，分支选 `main`，复制生成的 URL。
+2. 在 GitHub 仓库 Settings → Secrets and variables → Actions 新增名为 `DEPLOY_HOOK_URL` 的 Secret，填入上一步的 URL。
+3. 可在 Actions 页面手动运行 `Daily Rebuild` 工作流验证。
 
 注意事项：
 
-- Hobby 计划每天仅可运行一次 cron，且会在设定小时内的任意分钟触发。
-- Cron 只对生产部署生效，不会在 Preview 部署运行。
-- 仅 Vercel 托管生效；若部署到其他平台，需改用对应平台的定时任务（如 GitHub Actions）。
+- 未配置 `DEPLOY_HOOK_URL` 时定时任务会失败，但不会影响站点正常运行。
+- GitHub Actions 的 `schedule` 在仓库一段时间无活动后可能被自动暂停，手动触发 `workflow_dispatch` 始终可用。
+- 采用 GitHub Actions 而非 Vercel Cron，是因为 Vercel 对无 adapter 的 Astro 静态站点不保证根级 `api/` 目录作为 Function 生效。
 
 ### 样式定制
 

@@ -5,6 +5,7 @@ import ErrorMessage from '../ui/ErrorMessage.astro';
 interface Props {
   title?: string;
   tags?: string | string[];
+  category?: string;
   limit?: number;
   showViewAll?: boolean;
   class?: string;
@@ -16,7 +17,8 @@ interface Props {
 const {
   title = '软件列表',
   tags = '',
-  limit = 12, // 未使用但保留接口兼容性
+  category = '',
+  limit = 12,
   showViewAll = false,
   class: className = '',
   sortBy = 'updatedAt',
@@ -107,11 +109,11 @@ const tagsArray = Array.isArray(tags) ? tags : (tags ? tags.split(',').map(t => 
   </div>
 </section>
 
-<script define:vars={{ tagsString, limit, sortBy, sortOrder }}>
+<script define:vars={{ tagsString, category, limit, sortBy, sortOrder }}>
   // API 客户端将从全局变量获取
 
   class SoftwareListByTagsComponent {
-    constructor(tags, limit = 12, sortBy = 'updatedAt', sortOrder = 'desc') {
+    constructor(tags, category, limit = 12, sortBy = 'updatedAt', sortOrder = 'desc') {
       this.container = null;
       this.loadingElement = null;
       this.errorElement = null;
@@ -119,6 +121,7 @@ const tagsArray = Array.isArray(tags) ? tags : (tags ? tags.split(',').map(t => 
       this.paginationElement = null;
       this.retryButton = null;
       this.tags = tags;
+      this.category = category;
       this.limit = limit;
       this.sortBy = sortBy;
       this.sortOrder = sortOrder;
@@ -191,6 +194,11 @@ const tagsArray = Array.isArray(tags) ? tags : (tags ? tags.split(',').map(t => 
         // 如果有标签参数，添加到请求中
         if (this.tags) {
           params.tags = this.tags;
+        }
+
+        // 如果有分类参数，添加到请求中
+        if (this.category) {
+          params.category = this.category;
         }
 
         const response = await api.getSoftwareList(params);
@@ -433,7 +441,7 @@ const tagsArray = Array.isArray(tags) ? tags : (tags ? tags.split(',').map(t => 
 
   // 初始化组件
   document.addEventListener('DOMContentLoaded', () => {
-    new SoftwareListByTagsComponent(tagsString, limit, sortBy, sortOrder);
+    new SoftwareListByTagsComponent(tagsString, category, limit, sortBy, sortOrder);
   });
 </script>
 

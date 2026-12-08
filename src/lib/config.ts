@@ -189,15 +189,14 @@ export const versionTypes = [
  */
 export function validateConfig(): { isValid: boolean; errors: string[] } {
   const errors: string[] = [];
-  
+
   if (!apiConfig.baseUrl) {
     errors.push('API 基础 URL 未配置');
   }
-  
-  if (!apiConfig.apiKey) {
-    errors.push('API 密钥未配置');
-  }
-  
+
+  // 注意：当前 LACS API 为公开只读接口，客户端请求不携带 API Key，
+  // 因此 apiKey 为空属于正常情况，不作为配置错误。
+
   return {
     isValid: errors.length === 0,
     errors,

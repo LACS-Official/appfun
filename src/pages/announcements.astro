@@ -1,0 +1,134 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const title = '公告中心';
+const description = '查看 APPFUN 平台与各软件的最新公告、更新通知与安全提醒。';
+const keywords = '公告,更新通知,安全提醒,APPFUN';
+const canonical = 'https://appfun.lacs.cc/announcements';
+---
+
+<Layout title={title} description={description} keywords={keywords} canonical={canonical}>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="mb-8 text-center">
+      <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold bg-[#e8f2fc] text-[#0071e3] dark:bg-[#2997ff]/15 dark:text-[#2997ff] mb-4">公告中心</span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1d1d1f] dark:text-[#f5f5f7] mb-3">最新公告</h1>
+      <p class="text-sm text-[#86868b] dark:text-[#a1a1a6]">平台动态、软件更新与安全提醒</p>
+    </div>
+
+    <div class="flex flex-wrap justify-center gap-2 mb-8">
+      <button data-type="all" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-[#0071e3] text-white">全部</button>
+      <button data-type="general" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-black/[0.04] dark:bg-white/[0.06] text-[#515154] dark:text-[#a1a1a6]">一般公告</button>
+      <button data-type="update" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-black/[0.04] dark:bg-white/[0.06] text-[#515154] dark:text-[#a1a1a6]">更新通知</button>
+      <button data-type="security" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-black/[0.04] dark:bg-white/[0.06] text-[#515154] dark:text-[#a1a1a6]">安全公告</button>
+      <button data-type="maintenance" class="filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-black/[0.04] dark:bg-white/[0.06] text-[#515154] dark:text-[#a1a1a6]">维护通知</button>
+    </div>
+
+    <div id="announcements-loading" class="flex justify-center py-16">
+      <div class="animate-spin rounded-full h-8 w-8 border-2 border-[#0071e3] border-t-transparent"></div>
+    </div>
+    <div id="announcements-empty" class="hidden text-center py-16">
+      <p class="text-sm text-[#86868b]">暂无公告</p>
+    </div>
+    <div id="announcements-list" class="hidden space-y-4"></div>
+  </div>
+</Layout>
+
+<script>
+  import { initializeApiClient, getApiClient } from '../lib/api';
+  import { apiConfig } from '../lib/config';
+
+  initializeApiClient(apiConfig);
+
+  const listEl = document.getElementById('announcements-list')!;
+  const loadingEl = document.getElementById('announcements-loading')!;
+  const emptyEl = document.getElementById('announcements-empty')!;
+  const buttons = document.querySelectorAll('.filter-btn');
+
+  const typeLabels: Record<string, string> = {
+    general: '一般公告', update: '更新通知', security: '安全公告',
+    maintenance: '维护通知', feature: '功能介绍', bugfix: '修复通知',
+  };
+  const priorityColors: Record<string, string> = {
+    urgent: 'bg-rose-500/15 text-rose-500',
+    high: 'bg-orange-500/15 text-orange-500',
+    normal: 'bg-[#0071e3]/10 text-[#0071e3]',
+    low: 'bg-black/[0.05] text-[#86868b]',
+  };
+
+  let allAnnouncements: any[] = [];
+  let softwareMap = new Map<number, string>();
+
+  async function load() {
+    loadingEl.classList.remove('hidden');
+    listEl.classList.add('hidden');
+    emptyEl.classList.add('hidden');
+
+    try {
+      const api = getApiClient();
+      // 并行拉取软件列表用于名称映射
+      const softwareRes = await api.getSoftwareList({ limit: 1000 });
+      const softwareList = softwareRes?.data?.software || [];
+      softwareMap = new Map(softwareList.map((s: any) => [s.id, s.name]));
+
+      // 逐个软件拉取公告
+      const results = await Promise.all(
+        softwareList.map(async (s: any) => {
+          try {
+            const res = await api.getSoftwareAnnouncements(s.id, {
+              page: 1, limit: 50, isPublished: true, sortBy: 'publishedAt', sortOrder: 'desc',
+            } as any);
+            const anns = res?.data?.announcements || res?.data || [];
+            return (Array.isArray(anns) ? anns : []).map((a: any) => ({ ...a, softwareId: s.id, softwareName: s.name }));
+          } catch {
+            return [];
+          }
+        }),
+      );
+      allAnnouncements = results.flat().sort((a, b) =>
+        new Date(b.publishedAt || b.createdAt || 0).getTime() - new Date(a.publishedAt || a.createdAt || 0).getTime(),
+      );
+      render('all');
+    } catch (e) {
+      console.error('加载公告失败:', e);
+      loadingEl.classList.add('hidden');
+      emptyEl.classList.remove('hidden');
+    }
+  }
+
+  function render(type: string) {
+    const filtered = type === 'all' ? allAnnouncements : allAnnouncements.filter((a) => a.type === type);
+    loadingEl.classList.add('hidden');
+
+    if (filtered.length === 0) {
+      emptyEl.classList.remove('hidden');
+      listEl.classList.add('hidden');
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((a) => `
+      <article class="bg-white dark:bg-[#161617] rounded-2xl border border-black/[0.04] dark:border-white/[0.06] p-5 sm:p-6">
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${priorityColors[a.priority] || priorityColors.normal}">${typeLabels[a.type] || a.type || '公告'}</span>
+          ${a.version ? `<span class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] bg-black/[0.04] text-[#86868b]">v${a.version}</span>` : ''}
+          <span class="text-[11px] text-[#86868b] ml-auto">${a.publishedAt ? new Date(a.publishedAt).toLocaleDateString('zh-CN') : ''}</span>
+        </div>
+        <h2 class="text-base font-bold text-[#1d1d1f] dark:text-[#f5f5f7] mb-2">${a.title}</h2>
+        <p class="text-sm text-[#86868b] dark:text-[#a1a1a6] leading-relaxed whitespace-pre-wrap">${(a.content || '').slice(0, 500)}</p>
+        ${a.softwareId ? `<a href="/software/${a.softwareId}" class="inline-flex mt-3 text-xs text-[#0071e3] hover:opacity-80">查看 ${a.softwareName} →</a>` : ''}
+      </article>
+    `).join('');
+    listEl.classList.remove('hidden');
+  }
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      buttons.forEach((b) => {
+        b.className = 'filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-black/[0.04] dark:bg-white/[0.06] text-[#515154] dark:text-[#a1a1a6]';
+      });
+      btn.className = 'filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-[#0071e3] text-white';
+      render((btn as HTMLElement).dataset.type || 'all');
+    });
+  });
+
+  load();
+</script>

@@ -1,41 +1,193 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { createClient } from '@supabase/supabase-js';
-// 创建 Supabase 客户端
-const supabase = createClient(
-  import.meta.env.PUBLIC_SUPABASE_URL,
-  import.meta.env.PUBLIC_SUPABASE_ANON_KEY
-);
 
-// 检查用户是否已登录
-const { data: { user }, error } = await supabase.auth.getUser();
-
-// 如果用户未登录，重定向到登录页面
-if (!user || error) {
-  return Astro.redirect('/auth/sign-in');
-}
+const title = '我的软件';
+const description = '管理您已激活的软件与激活码。';
 ---
 
-<Layout title="我的软件 - 需要登录">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <div class="mb-8">
-      <h1 class="text-3xl font-bold text-gray-900">我的软件</h1>
-      <p class="mt-2 text-gray-600">管理您已购买或激活的软件</p>
+<Layout title={title} description={description}>
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-3xl font-bold text-[#1d1d1f] dark:text-[#f5f5f7]">我的软件</h1>
+        <p class="mt-2 text-sm text-[#86868b] dark:text-[#a1a1a6]">管理您已激活的软件与激活码</p>
+      </div>
+      <a href="/software" class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#0071e3] text-white text-sm font-semibold hover:bg-[#0077ed] transition-colors">
+        浏览软件
+      </a>
     </div>
 
-    <div class="bg-white shadow rounded-lg p-6">
-      <div class="text-center py-12">
-        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
-        </svg>
-        <h3 class="mt-2 text-sm font-medium text-gray-900">暂无软件</h3>
-        <p class="mt-1 text-sm text-gray-500">您还没有购买或激活任何软件</p>
-        <div class="mt-6">
-          <a href="/" class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
-            浏览软件
-          </a>
+    <!-- 未登录提示 -->
+    <div id="auth-required" class="hidden bg-white dark:bg-[#161617] rounded-2xl border border-black/[0.04] dark:border-white/[0.06] p-8 text-center">
+      <h2 class="text-lg font-bold text-[#1d1d1f] dark:text-[#f5f5f7] mb-2">请先登录</h2>
+      <p class="text-sm text-[#86868b] dark:text-[#a1a1a6] mb-5">登录后即可查看和管理已激活的软件。</p>
+      <a href="/auth/login?redirect=/dashboard/software" class="inline-flex px-5 py-2.5 rounded-full bg-[#0071e3] text-white text-sm font-semibold hover:bg-[#0077ed]">前往登录</a>
+    </div>
+
+    <div id="dashboard-content" class="hidden">
+      <!-- 激活码录入 -->
+      <section class="bg-white dark:bg-[#161617] rounded-2xl border border-black/[0.04] dark:border-white/[0.06] p-6 mb-8">
+        <h2 class="text-lg font-bold text-[#1d1d1f] dark:text-[#f5f5f7] mb-1">激活新软件</h2>
+        <p class="text-xs text-[#86868b] dark:text-[#a1a1a6] mb-5">输入激活码和对应软件即可完成激活</p>
+        <form id="activate-form" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3">
+          <select id="activate-software" required class="rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.06] px-4 py-2.5 text-sm text-[#1d1d1f] dark:text-[#f5f5f7] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/40">
+            <option value="">选择软件</option>
+          </select>
+          <input id="activate-code" type="text" required placeholder="请输入激活码" class="rounded-full border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.06] px-4 py-2.5 text-sm text-[#1d1d1f] dark:text-[#f5f5f7] placeholder:text-[#86868b] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/40 uppercase" />
+          <button type="submit" class="rounded-full bg-[#0071e3] text-white text-sm font-semibold px-6 py-2.5 hover:bg-[#0077ed] transition-colors">激活</button>
+        </form>
+        <p id="activate-message" class="mt-3 text-sm hidden"></p>
+      </section>
+
+      <!-- 已激活软件 -->
+      <section>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold text-[#1d1d1f] dark:text-[#f5f5f7]">已激活软件</h2>
+          <span id="activation-count" class="text-xs text-[#86868b]">0 款</span>
         </div>
-      </div>
+        <div id="activations-loading" class="flex justify-center py-10">
+          <div class="animate-spin rounded-full h-7 w-7 border-2 border-[#0071e3] border-t-transparent"></div>
+        </div>
+        <div id="activations-empty" class="hidden text-center py-14 bg-white dark:bg-[#161617] rounded-2xl border border-black/[0.04] dark:border-white/[0.06]">
+          <p class="text-sm font-semibold text-[#1d1d1f] dark:text-[#f5f5f7]">暂无已激活软件</p>
+          <p class="text-xs text-[#86868b] mt-1">使用上方激活码激活软件后，会显示在这里</p>
+        </div>
+        <div id="activations-list" class="hidden space-y-3"></div>
+      </section>
     </div>
   </div>
 </Layout>
+
+<script>
+  import { createClient } from '../../lib/supabase/client';
+  import { initializeApiClient, getApiClient } from '../../lib/api';
+  import { apiConfig } from '../../lib/config';
+
+  initializeApiClient(apiConfig);
+
+  const supabase = createClient();
+  const authRequired = document.getElementById('auth-required')!;
+  const dashboardContent = document.getElementById('dashboard-content')!;
+  const softwareSelect = document.getElementById('activate-software') as HTMLSelectElement;
+  const activateForm = document.getElementById('activate-form') as HTMLFormElement;
+  const activateCode = document.getElementById('activate-code') as HTMLInputElement;
+  const activateMessage = document.getElementById('activate-message')!;
+  const listEl = document.getElementById('activations-list')!;
+  const loadingEl = document.getElementById('activations-loading')!;
+  const emptyEl = document.getElementById('activations-empty')!;
+  const countEl = document.getElementById('activation-count')!;
+
+  let currentUser: any = null;
+
+  function showMessage(text: string, ok: boolean) {
+    activateMessage.textContent = text;
+    activateMessage.className = `mt-3 text-sm ${ok ? 'text-emerald-600' : 'text-rose-500'}`;
+  }
+
+  async function loadSoftwareOptions() {
+    try {
+      const response = await getApiClient().getSoftwareList({ limit: 1000 });
+      const list = response?.data?.software || [];
+      softwareSelect.innerHTML = '<option value="">选择软件</option>' +
+        list.map((s: any) => `<option value="${s.id}">${s.name}</option>`).join('');
+    } catch (e) {
+      console.error('加载软件列表失败:', e);
+    }
+  }
+
+  async function loadActivations() {
+    if (!currentUser) return;
+    loadingEl.classList.remove('hidden');
+    emptyEl.classList.add('hidden');
+    listEl.classList.add('hidden');
+
+    try {
+      const { data, error } = await (supabase as any)
+        .from('user_activations')
+        .select('id, software_id, software_name, activated_at, code_id')
+        .eq('user_id', currentUser.id)
+        .order('activated_at', { ascending: false });
+
+      if (error) throw error;
+      const rows = data || [];
+      countEl.textContent = `${rows.length} 款`;
+
+      if (rows.length === 0) {
+        loadingEl.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      listEl.innerHTML = rows.map((row: any) => `
+        <div class="flex items-center justify-between gap-4 bg-white dark:bg-[#161617] rounded-2xl border border-black/[0.04] dark:border-white/[0.06] p-4 sm:p-5">
+          <div class="min-w-0">
+            <a href="/software/${row.software_id}" class="text-sm font-bold text-[#1d1d1f] dark:text-[#f5f5f7] hover:text-[#0071e3] truncate block">${row.software_name || `软件 #${row.software_id}`}</a>
+            <p class="text-xs text-[#86868b] mt-1">激活于 ${new Date(row.activated_at).toLocaleDateString('zh-CN')}</p>
+          </div>
+          <button data-code-id="${row.code_id}" class="revoke-btn flex-shrink-0 px-3.5 py-1.5 rounded-full border border-black/10 dark:border-white/10 text-xs text-[#86868b] hover:text-rose-500 hover:border-rose-300 transition-colors">解绑</button>
+        </div>
+      `).join('');
+
+      loadingEl.classList.add('hidden');
+      listEl.classList.remove('hidden');
+
+      listEl.querySelectorAll('.revoke-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const codeId = (btn as HTMLElement).dataset.codeId;
+          const { error } = await (supabase as any)
+            .from('user_activations')
+            .delete()
+            .eq('user_id', currentUser.id)
+            .eq('code_id', codeId);
+          if (error) {
+            alert(`解绑失败: ${error.message}`);
+          } else {
+            loadActivations();
+          }
+        });
+      });
+    } catch (e: any) {
+      console.error('加载激活记录失败:', e);
+      loadingEl.classList.add('hidden');
+      emptyEl.classList.remove('hidden');
+      emptyEl.innerHTML = '<p class="text-sm text-rose-500">加载失败：数据库未配置或表不存在，请先执行 supabase/schema.sql</p>';
+    }
+  }
+
+  activateForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const softwareId = parseInt(softwareSelect.value);
+    const code = activateCode.value.trim();
+    if (!softwareId || !code) {
+      showMessage('请选择软件并输入激活码', false);
+      return;
+    }
+
+    try {
+      const { data, error } = await (supabase as any).rpc('redeem_activation_code', {
+        p_code: code,
+        p_software_id: softwareId,
+      });
+      if (error) throw error;
+      const result = data as any;
+      showMessage(result?.message || '激活完成', Boolean(result?.success));
+      if (result?.success) {
+        activateCode.value = '';
+        loadActivations();
+      }
+    } catch (e: any) {
+      showMessage(`激活失败：${e.message || '请检查数据库配置'}`, false);
+    }
+  });
+
+  (async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data?.user) {
+      authRequired.classList.remove('hidden');
+      return;
+    }
+    currentUser = data.user;
+    dashboardContent.classList.remove('hidden');
+    await Promise.all([loadSoftwareOptions(), loadActivations()]);
+  })();
+</script>
