@@ -48,5 +48,11 @@
       "source": "/software/:id",
       "destination": "/software-fallback"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/rebuild",
+      "schedule": "0 2 * * *"
+    }
   ]
 }

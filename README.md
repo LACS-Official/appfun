@@ -149,6 +149,23 @@ pnpm preview
 - 主题颜色配置
 - 功能开关设置
 
+### 定时重新构建
+
+站点为静态输出，`sitemap.xml` 与软件详情页在构建时生成。项目配置了 Vercel Cron，每天 UTC 02:00（北京时间 10:00）调用 `/api/cron/rebuild`，通过 Deploy Hook 触发一次重新部署，使新增软件自动进入 sitemap 并预渲染详情页。
+
+部署前需在 Vercel 项目 Settings → Environment Variables 中配置：
+
+| 变量名 | 必填 | 说明 |
+|---|---|---|
+| `DEPLOY_HOOK_URL` | 是 | 在 Vercel 项目 Settings → Git → Deploy Hooks 创建，选择 `main` 分支，复制生成的 URL |
+| `CRON_SECRET` | 否（强烈建议） | 任意至少 16 位字母数字字符串；设置后 Vercel 会以 `Authorization: Bearer <CRON_SECRET>` 调用 cron 端点 |
+
+注意事项：
+
+- Hobby 计划每天仅可运行一次 cron，且会在设定小时内的任意分钟触发。
+- Cron 只对生产部署生效，不会在 Preview 部署运行。
+- 仅 Vercel 托管生效；若部署到其他平台，需改用对应平台的定时任务（如 GitHub Actions）。
+
 ### 样式定制
 
 在 `tailwind.config.mjs` 中可以自定义：
