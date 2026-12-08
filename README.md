@@ -165,6 +165,28 @@ pnpm preview
 - GitHub Actions 的 `schedule` 在仓库一段时间无活动后可能被自动暂停，手动触发 `workflow_dispatch` 始终可用。
 - 采用 GitHub Actions 而非 Vercel Cron，是因为 Vercel 对无 adapter 的 Astro 静态站点不保证根级 `api/` 目录作为 Function 生效。
 
+### Supabase 项目保活
+
+Supabase 免费项目在 7 天内数据库活动不足时会自动暂停，导致登录、找回密码等功能出现 `net::ERR_CONNECTION_CLOSED`。项目通过 `.github/workflows/keep-supabase-alive.yml` 每天 UTC 00:00 与 12:00（北京时间 08:00 与 20:00）对项目发起轻量查询，保持活跃。
+
+配置步骤：
+
+1. 在 GitHub 仓库 Settings → Secrets and variables → Actions 新增两个 Secret：
+   - `SUPABASE_URL`：项目 URL，如 `https://xxxx.supabase.co`
+   - `SUPABASE_ANON_KEY`：项目的 anon public key（与前端 `.env` 中的 `PUBLIC_SUPABASE_ANON_KEY` 相同）
+2. 可在 Actions 页面手动运行 `Keep Supabase Alive` 工作流验证，日志会显示各端点的 HTTP 状态。
+
+注意事项：
+
+- anon key 是设计上可公开的客户端密钥，配合 RLS 使用；若仍不愿放进 Secrets，可改用 service role key（但切勿提交到代码库）。
+- 项目一旦被暂停，保活脚本无法自动恢复，需到 Supabase Dashboard → 项目 → **Resume project** 手动恢复；恢复后保活工作流会继续维持活跃。
+- 根本解决方式是升级到 Supabase Pro 计划（付费项目不会被自动暂停）。
+- 本地可手动执行：`SUPABASE_URL=... SUPABASE_ANON_KEY=... node scripts/keep-supabase-alive.mjs`。
+
+### PWA 图标
+
+`public/manifest.webmanifest` 引用 `icon-192.png`、`icon-512.png`（any）与 `icon-maskable-512.png`（maskable），均为正方形。若替换 Logo，请用 `sharp` 重新生成对应尺寸，避免浏览器报 "Resource size is not correct"。
+
 ### 样式定制
 
 在 `tailwind.config.mjs` 中可以自定义：
