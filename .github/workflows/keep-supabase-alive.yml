@@ -3,6 +3,12 @@ name: Keep Supabase Alive
 # Supabase 免费项目在 7 天内数据库活动不足时会自动暂停，
 # 导致登录、找回密码等功能出现 net::ERR_CONNECTION_CLOSED。
 # 本工作流每天两次对项目发起轻量数据库查询，保持项目活跃。
+#
+# 凭证说明：SUPABASE_URL 与 SUPABASE_ANON_KEY 使用 GitHub Secrets 优先、
+# 内置值兜底的方式。anon key 是 Supabase 设计上公开的客户端密钥
+# （同样存在于站点前端 bundle 中，数据安全由 RLS 保障），因此内置兜底
+# 不会引入额外泄露。若日后更换 Supabase 项目，只需在仓库
+# Settings - Secrets and variables - Actions 配置同名 Secret 覆盖即可。
 
 on:
   schedule:
@@ -10,6 +16,10 @@ on:
     - cron: '0 0 * * *'
     - cron: '0 12 * * *'
   workflow_dispatch:
+
+env:
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://szuigvillnbtycwtawar.supabase.co' }}
+  SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_RRky_EUu361bpr0JNckGmA_GjrxK4l0' }}
 
 jobs:
   keep-alive:
@@ -23,22 +33,5 @@ jobs:
         with:
           node-version: '18'
 
-      - name: Validate configuration
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          if [ -z "$SUPABASE_URL" ]; then
-            echo "::error::SUPABASE_URL secret is not configured. Add it in Settings - Secrets and variables - Actions."
-            exit 1
-          fi
-          if [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::error::SUPABASE_ANON_KEY secret is not configured. Add it in Settings - Secrets and variables - Actions."
-            exit 1
-          fi
-
       - name: Ping Supabase to keep project active
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: node scripts/keep-supabase-alive.mjs

@@ -169,16 +169,18 @@ pnpm preview
 
 Supabase 免费项目在 7 天内数据库活动不足时会自动暂停，导致登录、找回密码等功能出现 `net::ERR_CONNECTION_CLOSED`。项目通过 `.github/workflows/keep-supabase-alive.yml` 每天 UTC 00:00 与 12:00（北京时间 08:00 与 20:00）对项目发起轻量查询，保持活跃。
 
-配置步骤：
+配置：**默认无需任何配置即可运行**。工作流内置了当前项目的 URL 与 anon key 作为兜底值，推送后自动生效。
 
-1. 在 GitHub 仓库 Settings → Secrets and variables → Actions 新增两个 Secret：
-   - `SUPABASE_URL`：项目 URL，如 `https://xxxx.supabase.co`
-   - `SUPABASE_ANON_KEY`：项目的 anon public key（与前端 `.env` 中的 `PUBLIC_SUPABASE_ANON_KEY` 相同）
-2. 可在 Actions 页面手动运行 `Keep Supabase Alive` 工作流验证，日志会显示各端点的 HTTP 状态。
+若日后更换 Supabase 项目，在 GitHub 仓库 Settings → Secrets and variables → Actions 新增同名 Secret 即可覆盖内置值：
+
+- `SUPABASE_URL`：项目 URL，如 `https://xxxx.supabase.co`
+- `SUPABASE_ANON_KEY`：项目的 anon public key（与前端 `.env` 中的 `PUBLIC_SUPABASE_ANON_KEY` 相同）
+
+可在 Actions 页面手动运行 `Keep Supabase Alive` 工作流验证，日志会显示各端点的 HTTP 状态。
 
 注意事项：
 
-- anon key 是设计上可公开的客户端密钥，配合 RLS 使用；若仍不愿放进 Secrets，可改用 service role key（但切勿提交到代码库）。
+- anon key 是 Supabase 设计上公开的客户端密钥（已存在于站点前端 bundle 中，数据安全由 RLS 保障），内置于公开工作流不会引入额外的安全风险。切勿将 service role key 写入代码库。
 - 项目一旦被暂停，保活脚本无法自动恢复，需到 Supabase Dashboard → 项目 → **Resume project** 手动恢复；恢复后保活工作流会继续维持活跃。
 - 根本解决方式是升级到 Supabase Pro 计划（付费项目不会被自动暂停）。
 - 本地可手动执行：`SUPABASE_URL=... SUPABASE_ANON_KEY=... node scripts/keep-supabase-alive.mjs`。
