@@ -2,6 +2,11 @@ import React from 'react';
 import { Tab } from '@headlessui/react';
 import { cn } from '../../lib/utils';
 
+/**
+ * @typedef {{ children?: React.ReactNode; className?: string; [key: string]: any }} TabsProps
+ */
+
+/** @param {TabsProps & { defaultIndex?: number; selectedIndex?: number; onChange?: (index: number) => void }} props */
 const Tabs = ({ defaultIndex = 0, selectedIndex, onChange, children, className, ...props }) => {
   return (
     <Tab.Group defaultIndex={selectedIndex == null ? defaultIndex : undefined} selectedIndex={selectedIndex} onChange={onChange}>
@@ -10,6 +15,7 @@ const Tabs = ({ defaultIndex = 0, selectedIndex, onChange, children, className, 
   );
 };
 
+/** @param {TabsProps} props */
 const TabsList = ({ children, className, ...props }) => {
   return (
     <Tab.List className={cn('inline-flex h-10 items-center justify-center rounded-md bg-gray-100 dark:bg-gray-800 p-1 text-gray-600 dark:text-gray-300', className)} {...props}>
@@ -18,6 +24,7 @@ const TabsList = ({ children, className, ...props }) => {
   );
 };
 
+/** @param {TabsProps} props */
 const TabsTrigger = ({ children, className, ...props }) => {
   return (
     <Tab
@@ -35,6 +42,7 @@ const TabsTrigger = ({ children, className, ...props }) => {
   );
 };
 
+/** @param {TabsProps} props */
 const TabsContent = ({ children, className, ...props }) => {
   return (
     <Tab.Panel className={cn('mt-2 focus:outline-none', className)} {...props}>

@@ -236,7 +236,7 @@ const { title = appConfig.title, showSearch = true } = Astro.props;
     const mobileMenu = document.getElementById("mobile-menu");
 
     if (mobileMenuButton && mobileMenu) {
-      const toggleMenu = (open) => {
+      const toggleMenu = (open: boolean) => {
         mobileMenuButton.setAttribute("aria-expanded", open.toString());
         mobileMenu.setAttribute("aria-hidden", (!open).toString());
         mobileMenu.classList.toggle("hidden", !open);
@@ -248,7 +248,7 @@ const { title = appConfig.title, showSearch = true } = Astro.props;
         toggleMenu(!isExpanded);
       });
 
-      document.addEventListener("keydown", (e) => {
+      document.addEventListener("keydown", (e: KeyboardEvent) => {
         if (e.key === "Escape") {
           toggleMenu(false);
         }
@@ -256,7 +256,7 @@ const { title = appConfig.title, showSearch = true } = Astro.props;
     }
 
     // 搜索功能处理
-    const handleSearch = (input) => {
+    const handleSearch = (input: HTMLElement) => {
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           const query = (e.target as HTMLInputElement).value.trim();

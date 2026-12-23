@@ -45,7 +45,8 @@ const canonical = 'https://appfun.lacs.cc/changelog';
             const res = await api.getSoftwareVersions(s.id, {
               page: 1, limit: 5, sortBy: 'releaseDate', sortOrder: 'desc',
             } as any);
-            const versions = res?.data?.versions || res?.data || [];
+            const payload: any = res?.data;
+            const versions = payload?.versions || payload || [];
             return (Array.isArray(versions) ? versions : []).map((v: any) => ({
               ...v, softwareId: s.id, softwareName: s.name,
             }));

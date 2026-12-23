@@ -77,7 +77,8 @@ const canonical = 'https://appfun.lacs.cc/announcements';
             const res = await api.getSoftwareAnnouncements(s.id, {
               page: 1, limit: 50, isPublished: true, sortBy: 'publishedAt', sortOrder: 'desc',
             } as any);
-            const anns = res?.data?.announcements || res?.data || [];
+            const payload: any = res?.data;
+            const anns = payload?.announcements || payload || [];
             return (Array.isArray(anns) ? anns : []).map((a: any) => ({ ...a, softwareId: s.id, softwareName: s.name }));
           } catch {
             return [];
